@@ -1,6 +1,6 @@
 {
   "name": "account-formatter",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Format, clean, and mask Korean bank account numbers. Zero dependencies, ESM + CJS, fully typed.",
   "keywords": [
     "account",
