@@ -1,0 +1,77 @@
+{
+  "name": "account-formatter",
+  "version": "0.0.0",
+  "description": "Format, clean, and mask Korean bank account numbers. Zero dependencies, ESM + CJS, fully typed.",
+  "keywords": [
+    "account",
+    "bank-account",
+    "format",
+    "formatter",
+    "mask",
+    "korea",
+    "korean",
+    "fintech",
+    "payment",
+    "계좌",
+    "은행"
+  ],
+  "license": "MIT",
+  "author": "choq",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check": "biome check --write .",
+    "publint": "publint",
+    "attw": "attw --pack .",
+    "gen:readme": "tsx scripts/gen-readme-table.ts",
+    "prepublishOnly": "npm run build",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.4",
+    "@biomejs/biome": "^2.5.1",
+    "@changesets/cli": "^2.31.0",
+    "@types/node": "^20.19.43",
+    "@vitest/coverage-v8": "^4.1.9",
+    "publint": "^0.3.21",
+    "tsdown": "^0.22.3",
+    "tsx": "^4.20.0",
+    "typescript": "^5.7.0",
+    "unrun": "^0.3.1",
+    "vitest": "^4.1.9"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

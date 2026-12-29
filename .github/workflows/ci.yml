@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Lint & format
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test + coverage
+        run: npm run coverage
+      - name: Build
+        run: npm run build
+      # Publish-quality gates — block the merge if exports/types are wrong.
+      - name: publint
+        run: npm run publint
+      - name: Are the types wrong?
+        run: npm run attw
