@@ -34,7 +34,7 @@ describe('format', () => {
 
   it('returns clean digits for unknown banks and unverified (empty-pattern) banks', () => {
     expect(format('1000123456', { bank: 'nope' })).toBe('1000123456'); // unknown
-    expect(format('1000123456', { bank: 'epost' })).toBe('1000123456'); // known, patterns: []
+    expect(format('1000123456', { bank: 'kdb' })).toBe('1000123456'); // known, patterns: []
   });
 
   it('strips existing formatting before regrouping', () => {
@@ -43,6 +43,36 @@ describe('format', () => {
 
   it('handles leftover digits past the declared groups', () => {
     expect(format('123456789', { groups: [3, 3] })).toBe('123-456-789');
+  });
+
+  it('ignores invalid groups instead of duplicating or dropping digits', () => {
+    for (const groups of [
+      [-3, 5],
+      [3, -1, 4],
+      [Number.NaN, 3],
+      [3, Number.NaN, 3],
+      [2.5, 3],
+    ]) {
+      expect(format('123456789', { groups }), String(groups)).toBe('123456789');
+    }
+    // Ignored groups fall through to the bank pattern, like an empty list does.
+    expect(format('110123456789', { bank: 'shinhan', groups: [-1] })).toBe('110-123-456789');
+  });
+
+  it('skips zero-sized groups', () => {
+    expect(format('123456789', { groups: [3, 0, 6] })).toBe('123-456789');
+  });
+
+  it('never throws on wrongly-typed options from untyped callers', () => {
+    const untyped = format as (value: unknown, options?: unknown) => string;
+    expect(untyped('110123456789', null)).toBe('110123456789');
+    expect(untyped('110123456789', { bank: 88 })).toBe('110123456789');
+    expect(untyped('110123456789', { groups: { length: 2 } })).toBe('110123456789');
+    expect(untyped('110123456789', { bank: 'shinhan', separator: null })).toBe('110-123-456789');
+  });
+
+  it('groups full-width digits like ASCII ones', () => {
+    expect(format('１１０１２３４５６７８９', { bank: 'shinhan' })).toBe('110-123-456789');
   });
 
   it('returns empty string for empty input', () => {

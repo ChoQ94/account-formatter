@@ -1,17 +1,19 @@
-import { BANKS } from "./data/banks.js";
-import type { BankEntry } from "./types.js";
+import { BANKS } from './data/banks.js';
+import type { BankEntry } from './types.js';
 
 const index = new Map<string, BankEntry>();
 for (const bank of BANKS) {
-  index.set(bank.slug, bank);
-  index.set(bank.code, bank);
-  for (const alias of bank.aliases ?? []) {
-    index.set(alias.toLowerCase(), bank);
+  for (const key of [bank.slug, bank.code, bank.name, bank.nameEn, ...(bank.aliases ?? [])]) {
+    index.set(toLookupKey(key), bank);
   }
 }
 
+function toLookupKey(key: string): string {
+  return key.trim().toLowerCase();
+}
+
 export function getBank(key: string): BankEntry | undefined {
-  return index.get(key) ?? index.get(key.toLowerCase());
+  return index.get(toLookupKey(key));
 }
 
 export { BANKS };

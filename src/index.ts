@@ -6,6 +6,7 @@ export type {
   BankEntry,
   Confidence,
   FormatOptions,
+  InstitutionType,
   MaskRange,
   Source,
 } from './types.js';

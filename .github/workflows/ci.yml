@@ -1,18 +1,20 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call: # release.yml runs these same gates before publishing
+
+permissions:
+  contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22 # tsdown requires >=22.18
           cache: npm
       - run: npm ci
       - name: Lint & format
@@ -21,6 +23,8 @@ jobs:
         run: npm run typecheck
       - name: Test + coverage
         run: npm run coverage
+      - name: README bank tables match the registry
+        run: npm run gen:readme && git diff --exit-code README.md README.ko.md
       - name: Build
         run: npm run build
       # Publish-quality gates — block the merge if exports/types are wrong.
@@ -28,3 +32,26 @@ jobs:
         run: npm run publint
       - name: Are the types wrong?
         run: npm run attw
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+
+  # The build tools need a recent Node, but the package promises Node >=18.
+  smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - run: npm run smoke

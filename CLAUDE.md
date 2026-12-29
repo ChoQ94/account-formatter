@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 이 프로젝트가 무엇인가요
 
-`account-formatter` 는 **한국 은행 계좌번호를 보기 좋게 정리(format)하고, 숫자만 추출(unformat)하고, 가려서(mask) 표시**하는 작은 npm 라이브러리입니다.
+`account-formatter` 는 **한국 은행·증권사 계좌번호를 보기 좋게 정리(format)하고, 숫자만 추출(unformat)하고, 가려서(mask) 표시**하는 작은 npm 라이브러리입니다.
 
 - **외부 의존성이 전혀 없습니다** (zero-dependency) — 순수 TypeScript/JS 코드만 사용합니다.
 - **ESM과 CJS를 모두 지원**합니다 (`.mjs` + `.cjs`).
@@ -19,8 +19,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `format(value, { bank?, separator?, groups? })` | 화면 표시용 포맷팅 (예: `1234567890` → `123-45-67890`). 보기 좋게 만드는 용도일 뿐입니다. |
 | `selfFormat(value, groups, separator?)` | `format(value, { groups, separator })` 의 위치 인자 단축형. 사용자가 직접 그룹 크기를 지정 (예: `selfFormat('123456789', [3,2,4])` → `123-45-6789`). 남는 숫자는 마지막 그룹으로 붙습니다(+@). |
 | `unformat(value)` | 숫자가 아닌 문자를 전부 제거 (정확함의 기준). |
-| `mask(value, [start, end]?, char?)` | 가운데 자릿수를 가림. `[start, end]` = 앞/뒤로 보일 자릿수(기본 `[0, 4]`), `char` 기본값 `*`. |
-| `BANKS` | 등록된 은행 목록 (읽기 전용 배열). |
+| `mask(value, [start, end]?, char?)` | 가운데 자릿수를 가림. `[start, end]` = 앞/뒤로 보일 자릿수(기본 `[0, 4]`), `char` 기본값 `*`. 보일 자릿수가 전체 자릿수 이상이면 전부 가립니다 (`1234` → `****`). |
+| `BANKS` | 등록된 은행·증권사 목록 (읽기 전용 배열). `type` 이 `'bank'` 또는 `'securities'`. |
 
 ## 핵심 원칙: "많이 보여주기"보다 "정직하게 보여주기"
 
@@ -37,12 +37,14 @@ src/
   index.ts        # 공개 API 모음 (re-export만 함, 커버리지 대상에서 제외)
   format.ts       # format() + selfFormat(): groups → bank 패턴 → 깨끗한 숫자(fallback) 순서로 결정
   unformat.ts     # unformat(): 숫자가 아닌 문자 제거
+  normalize.ts    # unformat/mask 공용 입력 정리 (전각 숫자 → ASCII, 안전하지 않은 number → ''). 내부 전용
   mask.ts         # mask(): 숫자만 가리고, 구분자(하이픈 등)는 위치 그대로 유지
-  registry.ts     # slug + code + alias 를 Map으로 색인 (대소문자 구분 없음). BANKS 만 공개, getBank 는 format 전용 내부 헬퍼
+  registry.ts     # slug + code + name + nameEn + alias 를 Map으로 색인 (대소문자·앞뒤 공백 무시, 앞의 0이 빠진 코드는 찾지 않음). BANKS 만 공개, getBank 는 format 전용 내부 헬퍼
   types.ts        # 모든 공개 타입 (런타임 코드 없음, 커버리지 대상에서 제외)
   data/banks.ts   # 은행 데이터 원본 — 아래 "은행 데이터 출처" 섹션을 꼭 읽으세요
-test/             # vitest, 모듈당 테스트 파일 1개씩
-scripts/gen-readme-table.ts  # banks.ts로부터 README의 은행 표를 자동 생성
+test/             # vitest, 모듈당 테스트 파일 1개씩 + banks.test.ts (전 기관 패턴을 손으로 적은 기대값과 대조)
+scripts/gen-readme-table.ts  # banks.ts로부터 README.md / README.ko.md의 은행·증권사 표를 자동 생성
+scripts/smoke.cjs  # 빌드된 패키지를 CJS/ESM 양쪽으로 불러와 확인 (Node 18+ 에서 실행 가능)
 ```
 
 소스 코드는 ESM이며 import 경로에 `.js` 확장자를 명시적으로 붙여야 합니다 (`verbatimModuleSyntax` 설정 때문). 타입만 가져올 때는 반드시 `import type` 을 사용하세요.
@@ -61,11 +63,11 @@ scripts/gen-readme-table.ts  # banks.ts로부터 README의 은행 표를 자동 
 
 ### `code` — 공식, 검증 가능
 
-3자리 코드는 **금융결제원(KFTC) 표준 기관 코드**입니다. 은행 간 송금에 쓰이는 바로 그 공동코드입니다 (예: `004` KB국민, `088` 신한, `011` 농협, `020` 우리, `081` 하나, `090` 카카오뱅크, `092` 토스뱅크). 업계 표준이고 안정적이며 널리 공개되어 있으니 **신뢰해도 됩니다.** 코드는 레지스트리 안에서 중복되면 안 됩니다 (테스트로 강제됨). **코드를 임의로 지어내지 마세요.**
+3자리 코드는 **금융결제원(KFTC) 표준 기관 코드**입니다. 은행 간 송금에 쓰이는 바로 그 공동코드입니다 (예: `004` KB국민, `088` 신한, `011` 농협, `020` 우리, `081` 하나, `090` 카카오뱅크, `092` 토스뱅크). 업계 표준이고 안정적이며 널리 공개되어 있으니 **신뢰해도 됩니다.** 코드와 계좌 자릿수는 금융결제원 [참가기관별 CMS 계좌번호 체계](https://www.cmsedi.or.kr/cms/board/workdata/view/1031)(2026-12-07 기준)와 대조했습니다. 이 표의 하이픈은 점번호·과목·일련번호 같은 항목 경계라서 실제 표시 형식과 다를 수 있습니다. 코드는 레지스트리 안에서 중복되면 안 됩니다 (테스트로 강제됨). **코드를 임의로 지어내지 마세요.**
 
-### `patterns` — 추정값, 공식 출처 아님
+### `patterns` — 대부분 관습, 공통 공식 표준 없음
 
-표시용 그룹핑(`patterns`)은 **현행(현재) 계좌번호의 흔히 관찰되는 관습**입니다. 실제 사례(은행 앱/명세서/이체 화면)와, 커뮤니티 편집 문서인 [나무위키 "계좌번호"](https://namu.wiki/w/계좌번호)(2024-12-31 기준)와 교차검증해서 가져온 것이지, 은행이 공식 발표한 데이터가 아닙니다. 같은 은행 안에서도 계좌 발급 시기에 따라 형식이 다를 수 있습니다.
+표시용 그룹핑(`patterns`)은 **현행(현재) 계좌번호의 흔히 관찰되는 관습**입니다. 실제 사례(은행 앱/명세서/이체 화면)와, 커뮤니티 편집 문서인 [나무위키 "계좌번호"](https://namu.wiki/w/계좌번호)(2024-12-31 기준)와 교차검증해서 가져온 것이지, 대부분 은행이 공식 발표한 데이터가 아닙니다 (예외는 `source: 'official'`). 같은 은행 안에서도 계좌 발급 시기에 따라 형식이 다를 수 있습니다.
 
 그래서 모든 항목에는 다음 태그가 붙습니다:
 
@@ -74,12 +76,13 @@ scripts/gen-readme-table.ts  # banks.ts로부터 README의 은행 표를 자동 
 
 **정책 (테스트로 강제됨):** 그룹핑은 `confidence` 가 `medium` 이상일 때만 단언합니다. `low` 인 은행은 `patterns: []` (빈 배열)로 출시해서, `format()` 이 틀릴 수 있는 그룹핑 대신 **그냥 깨끗한 숫자**를 반환합니다. **현행 형식만 단언**하고, 합병·전산개편 이전의 구계좌(legacy) 그룹핑은 일부러 단언하지 않습니다 (깨끗한 숫자로 fallback).
 
-현재 등록된 14개 은행 (모두 현행 형식 기준):
+현재 등록된 기관 (`type: 'bank'` 14개, `type: 'securities'` 3개, 모두 현행 형식 기준):
 
-- `high` — kakao (`3333-01-1234567` = 4-2-7, 인터넷은행은 형식이 매우 일관됨).
-- `medium` / `observed` — shinhan(12자리 3-3-6), kb(14자리 6-2-6), woori(13자리 4-3-6), hana(14자리 3-6-5), nh(13자리 3-4-4-2).
-- `medium` / `community` (나무위키) — ibk(14자리 3-6-2-3·12자리 3-2-7), toss(12자리 4-4-4), kbank(12자리 3-3-6), kdb(14자리 3-4-4-3), sc(11자리 3-2-6), citi(13자리 3-5-3-2), suhyup(12자리 4-4-4).
-- `low` / `patterns: []` — epost(우체국): 2023년 전산개편으로 현행 형식이 14/13/12자리로 여러 개 공존 → 하나로 단언하지 않음.
+- `high` — kakao(13자리 4-2-7), kbank(12자리 3-3-6, `official`: 금융결제원 표에 "포맷 : 3-3-6" 명시).
+- `medium` / `observed` — shinhan(12자리 3-3-6), kb(14자리 6-2-6), woori(13자리 4-3-6), hana(14자리 3-6-5), nh(13자리 3-4-4-2), epost(14자리 6-2-6만. 12·13자리는 단언하지 않음).
+- `medium` / `community` (나무위키) — ibk(14자리 3-6-2-3·12자리 3-2-7), toss(12자리 4-4-4), sc(11자리 3-2-6), citi(13자리 3-5-3-2), suhyup(12자리 4-4-4. "수협" 별칭은 수협은행 007이고, 수협중앙회는 030으로 분리됨).
+- `medium` / `official` (증권사 자사 안내) — kis 한국투자증권(10자리 8-2), imsec iM증권(10자리 4-4-2), kbsec KB증권(9자리 3-3-3만. 11자리는 구조가 두 가지라 단언하지 않음).
+- `low` / `patterns: []` — kdb(산업은행): 14자리지만 출처마다 그룹핑이 달라 단언하지 않음.
 
 이 그룹핑들은 **사람의 검증이 필요**합니다 (로드맵 Phase 3). 잠정적인 값으로 다뤄주세요. 수정·추가는 [CONTRIBUTING.md](CONTRIBUTING.md) 절차를 따르며, 근거 제시(실제 가린 예시 또는 공식 출처)와 위 두 규칙(유효한 코드, groups 합 = length) 준수가 필요합니다.
 
@@ -95,7 +98,8 @@ npm run lint       # biome check (린트 + 포맷 검사)
 npm run check      # biome check --write (자동 수정)
 npm run publint    # exports 맵 검증 (CI 통과 조건)
 npm run attw       # ESM + CJS 환경에서 타입이 올바르게 잡히는지 검증 (CI 통과 조건)
-npm run gen:readme # banks.ts로부터 README의 지원 은행 표를 다시 생성
+npm run smoke      # 빌드 결과를 CJS + ESM으로 실제 로드해 확인 (build 이후 실행)
+npm run gen:readme # banks.ts로부터 README.md / README.ko.md의 지원 은행 표를 다시 생성
 ```
 
 **테스트 한 개만 실행하고 싶을 때:**
@@ -121,6 +125,8 @@ npx vitest run -t "reveals the last 4"      # 테스트 이름(설명)으로 필
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) 은 PR마다 다음을 순서대로 실행하며, 하나라도 실패하면 머지가 막힙니다:
 
-`npm run lint` → `npm run typecheck` → `npm run coverage` (90% 미만이면 실패) → `npm run build` → `npm run publint` → `npm run attw`
+`npm run lint` → `npm run typecheck` → `npm run coverage` (90% 미만이면 실패) → README 은행 표 일치 확인 → `npm run build` → `npm run publint` → `npm run attw` → `npm run smoke` (Node 18/20/22/24)
+
+`main` 푸시 때는 [release.yml](.github/workflows/release.yml) 이 같은 검사를 먼저 통과한 뒤에만 배포 단계로 넘어갑니다. 공개 동작이나 README를 바꾸면 [README.md](README.md) 와 [README.ko.md](README.ko.md) 를 함께 수정하세요.
 
 로컬에서 푸시 전에 위 명령들을 돌려보면 CI 실패를 미리 잡을 수 있습니다.

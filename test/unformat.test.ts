@@ -20,4 +20,16 @@ describe('unformat', () => {
     expect(unformat(undefined)).toBe('');
     expect(unformat('')).toBe('');
   });
+
+  it('converts full-width digits instead of dropping them', () => {
+    expect(unformat('１１０-123-４５６７８９')).toBe('110123456789');
+  });
+
+  it('returns empty string for numbers that cannot hold an account number exactly', () => {
+    expect(unformat(1e21)).toBe(''); // String(1e21) is '1e+21'
+    expect(unformat(Number('12345678901234567890'))).toBe(''); // already rounded by JS
+    expect(unformat(1.5)).toBe('');
+    expect(unformat(Number.NaN)).toBe('');
+    expect(unformat(Number.MAX_SAFE_INTEGER)).toBe('9007199254740991');
+  });
 });

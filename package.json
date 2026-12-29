@@ -4,6 +4,7 @@
   "description": "Format, clean, and mask Korean bank account numbers. Zero dependencies, ESM + CJS, fully typed.",
   "keywords": [
     "account",
+    "account-number",
     "bank-account",
     "format",
     "formatter",
@@ -13,10 +14,19 @@
     "fintech",
     "payment",
     "계좌",
+    "계좌번호",
     "은행"
   ],
   "license": "MIT",
   "author": "choq",
+  "homepage": "https://github.com/ChoQ94/account-formatter#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChoQ94/account-formatter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ChoQ94/account-formatter/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -52,6 +62,7 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "check": "biome check --write .",
+    "smoke": "node scripts/smoke.cjs",
     "publint": "publint",
     "attw": "attw --pack .",
     "gen:readme": "tsx scripts/gen-readme-table.ts",
